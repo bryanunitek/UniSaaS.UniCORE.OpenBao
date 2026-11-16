@@ -9,7 +9,9 @@
             @value={{get @model attr.name}}
             @addCopyButton={{or (eq attr.name "issuerId") (eq attr.name "keyId")}}
           >
-            <LinkTo @route={{attr.options.detailLinkTo}} @model={{get @model attr.name}}>{{get @model attr.name}}</LinkTo>
+            <LinkTo @route={{attr.options.detailLinkTo}} @models={{array (current-mount-path) (get @model attr.name)}}>
+              {{get @model attr.name}}
+            </LinkTo>
           </InfoTableRow>
         {{else if attr.options.masked}}
           <InfoTableRow
@@ -75,7 +77,7 @@
         </h2>
         {{#if @urls.canSet}}
           {{#each @urls.allFields as |attr|}}
-            {{#if (not (eq attr.name "mountPath"))}}
+            {{#if (not-eq attr.name "mountPath")}}
               <FormField
                 @attr={{attr}}
                 @mode="create"

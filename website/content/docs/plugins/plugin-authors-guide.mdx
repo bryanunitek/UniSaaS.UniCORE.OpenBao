@@ -1,18 +1,21 @@
 ---
-sidebar_label: Plugin Author Guide
+sidebar_label: Plugin Development Patterns
 description: OpenBao's plugin authors guide.
 ---
 
-# Plugin Author Guide
+# Plugin Development Patterns
 
-This page is a guide for developers interested in creating, managing, and enhancing
-plugins for OpenBao.
+:::warning
 
-## Table of contents
+Advanced topic! Plugin development is a highly advanced topic in OpenBao, and
+is not required knowledge for day-to-day usage. If you don't plan on writing any
+plugins, we recommend not reading this section of the documentation.
 
-- [List pagination](#list-pagination)
-- [Listing Detailed Endpoints](#listing-detailed-endpoints)
-- [Revoke Operations Should Ignore "Not Found" Errors](#revoke-operations-should-ignore-not-found-errors)
+:::
+
+This page contains some common patterns/practices/tips for plugin developers.
+This guide assumes that you are already familiar with the
+[basics of plugin development](./plugin-development.mdx).
 
 ## List pagination
 
@@ -93,5 +96,59 @@ If you cannot safely detect the not found error, it is better to document this
 as a known limitation and document how to manually recover from a revoke retry
 loop (i.e. using the [`bao lease revoke`](../../commands/lease/revoke/) command
 with the `-force` flag).
+
+## Docker-based Tests
+
+OpenBao's SDK offers test helpers to automatically spin up an OpenBao cluster
+in Go tests. This is both very handy for plugin development but also used in the
+main OpenBao repository for end-to-end testing.
+
+Here's an example of how to use it:
+
+```go
+import (
+  "testing"
+  "github.com/openbao/openbao/sdk/v2/helper/testcluster/docker"
+)
+
+func Test_Something_With_Docker(t *testing.T) {
+  opts := docker.DefaultOptions(t)
+  cluster := docker.NewTestDockerCluster(t, opts)
+  defer cluster.Cleanup()
+
+  client := cluster.Nodes()[0].APIClient()
+  _, err := client.Logical().Read("sys/storage/raft/configuration")
+  if err != nil {
+    t.Fatal(err)
+  }
+}
+```
+
+By default, this is based on the latest `openbao/openbao:latest` container
+image. However, you can customize the `bao` binary present in the container
+simply by building a custom version of it locally (though make sure it targets
+`GOOS=linux`) and pointing at it via the `BAO_BINARY` environment variable. The
+test helper will pick this up and copy the binary into the container at startup.
+
+Additionally, you can optionally set `COMMIT_SHA`, which will be appended to the
+image name we build as a debugging convenience.
+
+## Dangers of Custom Auto Unseal Mechanisms
+
+KMS provider plugins enable development of custom Auto Unseal mechanisms
+for OpenBao by providing an implementation of [go-kms-wrapping's `Wrapper`
+interface](https://pkg.go.dev/github.com/openbao/go-kms-wrapping/v2#Wrapper) via
+[`WrapperFactoryFunc`](https://pkg.go.dev/github.com/openbao/go-kms-wrapping/plugin/v2#ServeOpts).
+
+Both implementation and installation of such plugins must be treated with
+extreme caution. OpenBao's (Auto-)Seals represent the root of trust for any
+instance of OpenBao, hence bugs or abuse pose risks:
+
+- A faulty or malicious implementation may result in data loss if key material
+  is lost or ciphertext is otherwise irrecoverable.
+- A faulty or malicious implementation may result in compromise of OpenBao's
+  root key if insecure cryptography is used (e.g., via weak algorithms, weak key
+  material or unprotected key material). If handled badly, this can lead to data
+  inside OpenBao's secure storage being compromised.
 
 [Consul plugin revoke operation]: https://github.com/openbao/openbao-plugins/blob/c3eb5134e359ee112754cc0f488e2b91d71a6129/secrets/consul/secret_token.go#L101-L114

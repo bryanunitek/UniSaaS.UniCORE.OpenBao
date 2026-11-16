@@ -12,15 +12,15 @@
   <Page::PkiKeyList
     @keyModels={{this.model.keyModels}}
     @mountPoint={{this.mountPoint}}
-    @canImportKey={{this.model.keyModels.firstObject.canImportKey}}
-    @canGenerateKey={{this.model.keyModels.firstObject.canGenerateKey}}
-    @canRead={{this.model.keyModels.firstObject.canRead}}
-    @canEdit={{this.model.keyModels.firstObject.canEdit}}
+    @canImportKey={{get this.model.keyModels "0.canImportKey"}}
+    @canGenerateKey={{get this.model.keyModels "0.canGenerateKey"}}
+    @canRead={{get this.model.keyModels "0.canRead"}}
+    @canEdit={{get this.model.keyModels "0.canEdit"}}
   />
 {{else}}
   <Toolbar />
   <EmptyState @title="PKI not configured" @message={{this.notConfiguredMessage}}>
-    <LinkTo @route="configuration.create">
+    <LinkTo @route="configuration.create" @model={{(current-mount-path)}}>
       Configure PKI
     </LinkTo>
   </EmptyState>

@@ -17,15 +17,19 @@ interface Args {
 }
 
 export default class DetailsPage extends Component<Args> {
-  @service declare readonly router: RouterService;
+  @service declare readonly 'host-router': RouterService;
   @service declare readonly flashMessages: FlashMessageService;
   @service declare readonly secretMountPath: SecretMountPath;
 
   get breadcrumbs() {
     return [
       { label: 'secrets', route: 'secrets', linkExternal: true },
-      { label: this.secretMountPath.currentPath, route: 'overview' },
-      { label: 'roles', route: 'roles.index' },
+      {
+        label: this.secretMountPath.currentPath,
+        route: 'overview',
+        models: [this.secretMountPath.currentPath],
+      },
+      { label: 'roles', route: 'roles.index', models: [this.secretMountPath.currentPath] },
       { label: this.args.role.id },
     ];
   }
@@ -39,7 +43,7 @@ export default class DetailsPage extends Component<Args> {
     try {
       await this.args.role.destroyRecord();
       this.flashMessages.success('Role deleted successfully');
-      this.router.transitionTo('vault.cluster.secrets.backend.pki.roles.index');
+      this['host-router'].transitionTo('vault.cluster.secrets.backend.pki.roles.index');
     } catch (error) {
       this.args.role.rollbackAttributes();
       this.flashMessages.danger(errorMessage(error));

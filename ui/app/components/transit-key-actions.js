@@ -8,7 +8,7 @@ import { copy } from 'ember-copy';
 import { assert } from '@ember/debug';
 import { inject as service } from '@ember/service';
 import Component from '@ember/component';
-import { set, get, computed } from '@ember/object';
+import { set, computed } from '@ember/object';
 import { encodeString } from 'vault/utils/b64';
 
 const TRANSIT_PARAMS = {
@@ -74,9 +74,9 @@ export default Component.extend(TRANSIT_PARAMS, {
     if (this.selectedAction) {
       return;
     }
-    // eslint-disable-next-line ember/no-get
-    set(this, 'selectedAction', get(this, 'key.supportedActions.firstObject'));
+
     assert('`key` is required for `' + this.toString() + '`.', this.getModelInfo());
+    set(this, 'selectedAction', this.key.supportedActions[0]);
   },
 
   didReceiveAttrs() {
@@ -88,7 +88,7 @@ export default Component.extend(TRANSIT_PARAMS, {
   },
 
   setExportKeyDefaults() {
-    const exportKeyType = this.key.exportKeyTypes.firstObject;
+    const exportKeyType = this.key.exportKeyTypes[0];
     const exportKeyVersion = this.key.validKeyVersions.lastObject;
     this.setProperties({
       exportKeyType,
@@ -149,7 +149,9 @@ export default Component.extend(TRANSIT_PARAMS, {
   },
 
   handleError(e) {
-    this.set('errors', e.errors);
+    if (!this.isDestroyed && !this.isDestroying) {
+      this.set('errors', e.errors);
+    }
   },
 
   clearErrors() {
@@ -163,6 +165,9 @@ export default Component.extend(TRANSIT_PARAMS, {
   },
 
   handleSuccess(resp, options, action) {
+    if (this.isDestroyed || this.isDestroying) {
+      return;
+    }
     let props = {};
     if (resp && resp.data) {
       if (action === 'export' && resp.data.keys) {
@@ -174,10 +179,8 @@ export default Component.extend(TRANSIT_PARAMS, {
     if (options.wrapTTL) {
       props = assign({}, props, { wrappedToken: resp.wrap_info.token });
     }
-    if (!this.isDestroyed && !this.isDestroying) {
-      this.toggleProperty('isModalActive');
-      this.setProperties(props);
-    }
+    this.toggleProperty('isModalActive');
+    this.setProperties(props);
     if (action === 'rotate') {
       this.onRefresh();
     }

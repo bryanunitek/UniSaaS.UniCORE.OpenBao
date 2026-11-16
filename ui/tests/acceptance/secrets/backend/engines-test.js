@@ -65,7 +65,7 @@ module('Acceptance | secret-engine list view', function (hooks) {
     await settled();
     // filter by type
     await clickTrigger('#filter-by-engine-type');
-    await searchSelect.options.objectAt(1).click();
+    await searchSelect.options[0].click();
 
     const rows = document.querySelectorAll('[data-test-auth-backend-link]');
     const rowsAws = Array.from(rows).filter((row) => row.innerText.includes('database'));
@@ -73,18 +73,46 @@ module('Acceptance | secret-engine list view', function (hooks) {
     assert.strictEqual(rows.length, rowsAws.length, 'all rows returned are database');
     // filter by name
     await clickTrigger('#filter-by-engine-name');
-    const firstItemToSelect = searchSelect.options.objectAt(0).text;
-    await searchSelect.options.objectAt(0).click();
+    const firstItemToSelect = searchSelect.options[0].text;
+    await searchSelect.options[0].click();
     const singleRow = document.querySelectorAll('[data-test-auth-backend-link]');
     assert.strictEqual(singleRow.length, 1, 'returns only one row');
     assert.dom(singleRow[0]).includesText(firstItemToSelect, 'shows the filtered by name engine');
     // clear filter by engine name
-    await searchSelect.deleteButtons.objectAt(1).click();
+    await searchSelect.deleteButtons[1].click();
     const rowsAgain = document.querySelectorAll('[data-test-auth-backend-link]');
     assert.ok(rowsAgain.length > 1, 'filter has been removed');
 
     // cleanup
     await consoleComponent.runCommands([`delete sys/mounts/${enginePath1}`]);
     await consoleComponent.runCommands([`delete sys/mounts/${enginePath2}`]);
+  });
+
+  test('it hides internal engines by default and shows them when toggled', async function (assert) {
+    assert.expect(3);
+
+    await backendsPage.visit();
+    await settled();
+    assert.strictEqual(
+      backendsPage.rows.filterBy('path', 'cubbyhole/').length,
+      0,
+      'does not show the internal cubbyhole engine by default'
+    );
+
+    await backendsPage.showInternalEngines();
+    await settled();
+    assert.strictEqual(
+      backendsPage.rows.filterBy('path', 'cubbyhole/').length,
+      1,
+      'shows the internal cubbyhole engine once toggled on'
+    );
+
+    await backendsPage.showInternalEngines();
+    await settled();
+    assert.strictEqual(
+      backendsPage.rows.filterBy('path', 'cubbyhole/').length,
+      0,
+      'hides the internal cubbyhole engine again once toggled off'
+    );
   });
 });

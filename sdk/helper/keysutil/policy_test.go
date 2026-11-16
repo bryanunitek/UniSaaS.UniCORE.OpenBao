@@ -77,7 +77,7 @@ func Test_KeyUpgrade(t *testing.T) {
 }
 
 func testKeyUpgradeCommon(t *testing.T, lm *LockManager) {
-	ctx := context.Background()
+	ctx := t.Context()
 
 	storage := &logical.InmemStorage{}
 	p, upserted, err := lm.GetPolicy(ctx, PolicyRequest{
@@ -95,9 +95,7 @@ func testKeyUpgradeCommon(t *testing.T, lm *LockManager) {
 	if !upserted {
 		t.Fatal("expected an upsert")
 	}
-	if !lm.useCache {
-		p.Unlock()
-	}
+	defer p.Unlock()
 
 	testBytes := make([]byte, len(p.Keys["1"].Key))
 	copy(testBytes, p.Keys["1"].Key)
@@ -124,7 +122,7 @@ func Test_ArchivingUpgrade(t *testing.T) {
 }
 
 func testArchivingUpgradeCommon(t *testing.T, lm *LockManager) {
-	ctx := context.Background()
+	ctx := t.Context()
 
 	// First, we generate a policy and rotate it a number of times. Each time
 	// we'll ensure that we have the expected number of keys in the archive and
@@ -144,9 +142,7 @@ func testArchivingUpgradeCommon(t *testing.T, lm *LockManager) {
 	if p == nil {
 		t.Fatal("nil policy")
 	}
-	if !lm.useCache {
-		p.Unlock()
-	}
+	p.Unlock()
 
 	// Store the initial key in the archive
 	keysArchive := []KeyEntry{{}, p.Keys["1"]}
@@ -201,9 +197,7 @@ func testArchivingUpgradeCommon(t *testing.T, lm *LockManager) {
 	if p == nil {
 		t.Fatal("nil policy")
 	}
-	if !lm.useCache {
-		p.Unlock()
-	}
+	p.Unlock()
 
 	checkKeys(t, ctx, p, storage, keysArchive, "upgrade", 10, 10, 10)
 
@@ -241,9 +235,7 @@ func testArchivingUpgradeCommon(t *testing.T, lm *LockManager) {
 	if p == nil {
 		t.Fatal("policy nil after bad delete")
 	}
-	if !lm.useCache {
-		p.Unlock()
-	}
+	p.Unlock()
 
 	// Now do it properly
 	p.DeletionAllowed = true
@@ -365,7 +357,7 @@ func checkKeys(t *testing.T,
 }
 
 func Test_StorageErrorSafety(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	lm, _ := NewLockManager(true, 0)
 
 	storage := &logical.InmemStorage{}
@@ -397,9 +389,7 @@ func Test_StorageErrorSafety(t *testing.T) {
 		checkKeys(t, ctx, p, storage, keysArchive, "rotate", i, i, i)
 	}
 
-	underlying := storage.Underlying()
-	underlying.FailPut(true)
-
+	storage.Underlying().FailPut(true)
 	priorLen := len(p.Keys)
 
 	err = p.Rotate(ctx, storage, rand.Reader)
@@ -413,7 +403,7 @@ func Test_StorageErrorSafety(t *testing.T) {
 }
 
 func Test_BadUpgrade(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	lm, _ := NewLockManager(true, 0)
 	storage := &logical.InmemStorage{}
 	p, _, err := lm.GetPolicy(ctx, PolicyRequest{
@@ -455,8 +445,7 @@ func Test_BadUpgrade(t *testing.T) {
 	}
 
 	// Do it again with a failing storage call
-	underlying := storage.Underlying()
-	underlying.FailPut(true)
+	storage.Underlying().FailPut(true)
 
 	p.Key = p.Keys["1"].Key
 	p.Keys = nil
@@ -478,7 +467,7 @@ func Test_BadUpgrade(t *testing.T) {
 }
 
 func Test_BadArchive(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	lm, _ := NewLockManager(true, 0)
 	storage := &logical.InmemStorage{}
 	p, _, err := lm.GetPolicy(ctx, PolicyRequest{
@@ -536,8 +525,7 @@ func Test_BadArchive(t *testing.T) {
 		t.Fatalf("unexpected key length %d", len(p.Keys))
 	}
 
-	underlying := storage.Underlying()
-	underlying.FailPut(true)
+	storage.Underlying().FailPut(true)
 
 	// Set back, which should cause p.Keys to be changed if the persist works,
 	// but it doesn't
@@ -555,7 +543,7 @@ func Test_BadArchive(t *testing.T) {
 }
 
 func Test_Import(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	storage := &logical.InmemStorage{}
 	testKeys, err := generateTestKeys()
 	if err != nil {
@@ -682,7 +670,7 @@ func generateTestKeys() (map[KeyType][]byte, error) {
 }
 
 func BenchmarkSymmetric(b *testing.B) {
-	ctx := context.Background()
+	ctx := b.Context()
 	lm, _ := NewLockManager(true, 0)
 	storage := &logical.InmemStorage{}
 	p, _, _ := lm.GetPolicy(ctx, PolicyRequest{
@@ -749,7 +737,7 @@ func Test_RSA_PSS(t *testing.T) {
 	t.Log("Testing RSA PSS")
 
 	var userError errutil.UserError
-	ctx := context.Background()
+	ctx := t.Context()
 	storage := &logical.InmemStorage{}
 	// https://crypto.stackexchange.com/a/1222
 	input := []byte("the ancients say the longer the salt, the more provable the security")
@@ -769,6 +757,11 @@ func Test_RSA_PSS(t *testing.T) {
 			SigAlgorithm:  sigAlgorithm,
 		}
 		cryptoHash := CryptoHashMap[hashType]
+		if !cryptoHash.Available() {
+			// Skip over hash types that are not available.
+			return
+		}
+
 		minSaltLength := p.minRSAPSSSaltLength()
 		maxSaltLength := p.maxRSAPSSSaltLength(rsaKey.N.BitLen(), cryptoHash)
 		hash := cryptoHash.New()
@@ -897,7 +890,7 @@ func Test_RSA_PSS(t *testing.T) {
 func Test_RSA_PKCS1(t *testing.T) {
 	t.Log("Testing RSA PKCS#1v1.5")
 
-	ctx := context.Background()
+	ctx := t.Context()
 	storage := &logical.InmemStorage{}
 	// https://crypto.stackexchange.com/a/1222
 	input := []byte("Sphinx of black quartz, judge my vow")
@@ -917,6 +910,10 @@ func Test_RSA_PKCS1(t *testing.T) {
 			SigAlgorithm:  sigAlgorithm,
 		}
 		cryptoHash := CryptoHashMap[hashType]
+		if !cryptoHash.Available() {
+			// Skip over hash types that are not available.
+			return
+		}
 
 		// PKCS#1v1.5 NoOID uses a direct input and assumes it is pre-hashed.
 		if hashType != 0 {
@@ -1090,6 +1087,31 @@ func TestKeyType_CapabilitiesAndString(t *testing.T) {
 			wantHashSig: true, wantDeriv: false,
 			wantKeyAgree: false, wantAssoc: false, wantImp: true,
 			wantStr: "rsa-4096",
+		},
+		// --- ML-DSA ---
+		{
+			kt:      KeyType_MLDSA44,
+			wantEnc: false, wantDec: false,
+			wantSign:    true,
+			wantHashSig: false, wantDeriv: false,
+			wantKeyAgree: false, wantAssoc: false, wantImp: true,
+			wantStr: "mldsa-44",
+		},
+		{
+			kt:      KeyType_MLDSA65,
+			wantEnc: false, wantDec: false,
+			wantSign:    true,
+			wantHashSig: false, wantDeriv: false,
+			wantKeyAgree: false, wantAssoc: false, wantImp: true,
+			wantStr: "mldsa-65",
+		},
+		{
+			kt:      KeyType_MLDSA87,
+			wantEnc: false, wantDec: false,
+			wantSign:    true,
+			wantHashSig: false, wantDeriv: false,
+			wantKeyAgree: false, wantAssoc: false, wantImp: true,
+			wantStr: "mldsa-87",
 		},
 		// --- HMAC ---
 		{

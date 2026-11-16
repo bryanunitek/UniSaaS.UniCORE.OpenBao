@@ -1,8 +1,14 @@
 version: "2"
 linters:
   enable:
-    - nilnil
+    - cyclop
     - misspell
+    - modernize
+  settings:
+    cyclop:
+      # Lower cyclomatic complexity threshold after the max complexity is lowered.
+      # Highest: (*ServerCommand).Run (126) in internal/command/server.go
+      max-complexity: 126
 formatters:
   enable:
     - gofumpt

@@ -2,37 +2,48 @@
 
 See the information about community membership roles to learn about the role of the maintainers and the process to become one.
 
-## Organization-Level Maintainers
+## Organization-Level Admins
 
 | Name          | Email                        | GitHub                                     |
 |---------------|------------------------------|--------------------------------------------|
 | Alex Scheel   | alexander.m.scheel@gmail.com | [@cipherboy](https://github.com/cipherboy) |
-| Dan Ghita     | dghita@wallix.com            | [@DanGhita](https://github.com/DanGhita)   |
 | Jan Martens   | jan@martens.eu.org           | [@JanMa](https://github.com/JanMa)         |
-| Nathan Phelps | naphelps@us.ibm.com          | [@naphelps](https://github.com/naphelps)   |
+
+## Organization-Level Maintainers
+
+| Name         | Email                        | GitHub                                     |
+|--------------|------------------------------|--------------------------------------------|
+| Alex Scheel  | alexander.m.scheel@gmail.com | [@cipherboy](https://github.com/cipherboy) |
+| Dan Ghita    | dghita@wallix.com            | [@DanGhita](https://github.com/DanGhita)   |
+| Jan Martens  | jan@martens.eu.org           | [@JanMa](https://github.com/JanMa)         |
+| Jonas Köhnen | jonas@satoqz.net             | [@satoqz](https://github.com/satoqz)       |
 
 ## Repository-Level Committers
 
-| Name             | GitHub                                               | Projects                                                                                          |
-| ---------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Andrii Fedorchuk | [@driif](https://github.com/driif)                   | [`vault/`], and [openbao-plugins `secrets/consul/`]                                               |
-| Christoph Voigt  | [@voigt](https://github.com/voigt)                   | [`vault/`]                                                                                        |
-| Dave Dykstra     | [@DrDaveD](https://github.com/DrDaveD)               | [`auth/jwt` and `auth/oidc`](https://github.com/openbao/openbao/tree/main/builtin/credential/jwt) |
-| Geoffrey Wilson  | [@suprjinx](https://github.com/suprjinx)             | [`vault/`]                                                                                        |
-| Jonas Köhnen     | [@satoqz](https://github.com/satoqz)                 | [`vault/`]                                                                                        |
-| Pascal Reeb      | [@pree](https://github.com/pree)                     | [helm], [csi-provider], [k8s], [secrets-operator], and [openbao-plugins `secrets/consul/`]        |
-| Philipp Stehle   | [@phil9909](https://github.com/phil9909)             | [openbao-plugins `secrets/consul/`]                                                               |
-| Tom Gehrke       | [@phyrog](https://github.com/phyrog)                 | [`vault/`]                                                                                        |
-| Toni Tauro       | [@eyenx](https://github.com/eyenx)                   | [helm], [csi-provider], [k8s], [secrets-operator], and [openbao-plugins `secrets/consul/`]        |
-| Wojciech Slabosz | [@wslabosz-reply](https://github.com/wslabosz-reply) | [`vault/`]                                                                                        |
-| Yannis           | [@Nerkho](https://github.com/Nerkho)                 | [helm], [csi-provider], [k8s], [secrets-operator], and [openbao-plugins `secrets/consul/`]        |
+| Name             | GitHub                                                 | Projects                                                                                          |
+| ---------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| Andrii Fedorchuk | [@driif](https://github.com/driif)                     | [`vault/`], and [openbao-plugins `secrets/consul/`]                                               |
+| Christoph Voigt  | [@voigt](https://github.com/voigt)                     | [`vault/`]                                                                                        |
+| Dave Dykstra     | [@DrDaveD](https://github.com/DrDaveD)                 | [`auth/jwt` and `auth/oidc`](https://github.com/openbao/openbao/tree/main/internal/builtin/credential/jwt) |
+| Geoffrey Wilson  | [@suprjinx](https://github.com/suprjinx)               | [`vault/`]                                                                                        |
+| Pascal Reeb      | [@pree](https://github.com/pree)                       | [helm], [csi-provider], [k8s], [secrets-operator], and [openbao-plugins `secrets/consul/`]        |
+| Philipp Stehle   | [@phil9909](https://github.com/phil9909)               | [`vault/`], and [openbao-plugins]                                                                 |
+| Tom Gehrke       | [@phyrog](https://github.com/phyrog)                   | [`vault/`]                                                                                        |
+| Tomasz Madej     | [@tomek-securosys](https://github.com/tomek-securosys) | [`go-kms-wrapping/{kms,wrapper}/securosyshsm`][g-k-w]                                             |
+| Toni Tauro       | [@eyenx](https://github.com/eyenx)                     | [helm], [csi-provider], [k8s], [secrets-operator], and [openbao-plugins `secrets/consul/`]        |
+| Valentin Weber   | [@weberval](https://github.com/weberval)               | [dependency-vulnerabilities]                                                                      |
+| Wojciech Slabosz | [@wslabosz-reply](https://github.com/wslabosz-reply)   | [`vault/`]                                                                                        |
+| Yannis           | [@Nerkho](https://github.com/Nerkho)                   | [helm], [csi-provider], [k8s], [secrets-operator], and [openbao-plugins `secrets/consul/`]        |
 
-[`vault/`]: https://github.com/openbao/openbao/tree/main/vault
+[`vault/`]: https://github.com/openbao/openbao/tree/main/internal/vault
+[openbao-plugins]: https://github.com/openbao/openbao-plugins
 [openbao-plugins `secrets/consul/`]: https://github.com/openbao/openbao-plugins/tree/main/secrets/consul
 [helm]: https://github.com/openbao/openbao-helm
 [csi-provider]: https://github.com/openbao/openbao-csi-provider
 [k8s]: https://github.com/openbao/openbao-k8s
 [secrets-operator]: https://github.com/openbao/openbao-secrets-operator
+[g-k-w]: https://github.com/openbao/go-kms-wrapping/
+[dependency-vulnerabilities]: https://github.com/openbao/dependency-vulnerabilities/
 
 ## Organization-Level Moderators
 
@@ -41,7 +52,9 @@ See the information about community membership roles to learn about the role of 
 | Fatima Patel    | [@fatima2003](https://github.com/fatima2003)             |
 | Gabriel Santos  | [@Gabrielopesantos](https://github.com/Gabrielopesantos) |
 | Michael Hofer   | [@karras](https://github.com/karras)                     |
-| Philipp Stehle  | [@phil9909](https://github.com/phil9909)                 |
+| Klaus Kiefer    | [@klaus-sap](https://github.com/klaus-sap)               |
+| Tero Saarni     | [@tsaarni](https://github.com/tsaarni)                   |
+| Valentin Weber  | [@weberval](https://github.com/weberval)                 |
 
 # OpenBao Community Roles
 
@@ -60,21 +73,70 @@ reflect this.
 
 ## Overview
 
-OpenBao adheres to a three-tiered community role structure:
+OpenBao adheres to a four-tiered community role structure:
 
- 1. The TSC-appointed organization-level maintainers, and
- 2. Repository-level committers.
- 3. Organization-level moderators.
+ 1. The TSC-appointed organization-level admins,
+ 2. A jointly governed body of organization maintainers,
+ 2. A self-governing body of repository-level committers, and
+ 3. A self-governing body of organization-level moderators.
 
 The [core OpenBao repository](https://github.com/openbao/openbao) is excluded
-from repository-level committers.
+from repository-level committers as a whole but is divided up into smaller
+portions.
 
 The `CODEOWNERS` and `MAINTAINERS.md` file of each repository will reflect the
 maintenance requirements of both the organization and the repository.
 
+### Organization-Level Administrators
+
+Organization-level administrators will have admin access to all projects under
+the OpenBao GitHub organization and will have limited organization-wide
+administrative powers to maintain permissions delegated by OpenSSF staff such
+as rule sets. To keep the principle of least privilege and reduce dependency
+on a single organization, no one organization should hold a majority of seats
+and most individuals should instead be maintainers.
+
+This role does not preclude or imply administrative access to any other
+non-GitHub tool on behalf of OpenBao, such as PCC.
+
+#### Eligibility
+
+The following groups of people are eligible to become administrators:
+
+1. Current employees of active TSC member companies who have been
+   organization-level maintainers for at least 6 months,
+2. Current organization-level maintainers who have actively participated
+   in reviews for the last year, and
+3. Past organization-level administrators.
+
+Significant contributions to the broader OpenBao community are required, such
+as contributing to leadership and governance the project.
+
+Eligibility requirements may be waived by unanimous TSC vote.
+
+#### Applications
+
+Applications to become organization-level administrators will be sent to the
+[OpenBao mailing list](https://lists.openssf.org/g/openbao) and should contain
+motivation and confirmation of eligibility.
+
+#### Elections
+
+Organization-level administrators are to be approved by unanimous vote of the
+TSC and existing organization-level administrators, allowing abstentions, at
+2/3rds quorum.
+
+#### Recall
+
+Organization-level administrators will forfeit with 2/3rd majority vote their
+access after 30 days of inactivity without prior notice to any member of the
+TSC or other organization-level administrators. If an administrator comes back
+and demonstrates renewed contributions, a simple majority vote of either body
+should be sufficient to reinstate them.
+
 ### Organization-Level Maintainers
 
-Organization-level maintainers will have admin purview over all projects under
+Organization-level maintainers will have maintain access to all projects under
 the OpenBao GitHub organization. They will be ultimately responsible for
 administration of repository, including configuration of the repository,
 managing GitHub secrets, and ensuring compliance with Linux Foundation and
@@ -118,8 +180,9 @@ TSC and existing organization-level maintainers, allowing abstentions, at
 Organization-level maintainers will forfeit with 2/3rd majority vote their
 access after 30 days of inactivity without prior notice to any member of the
 TSC or other organization-level maintainers. If a maintainer comes back and
-demonstrates renewed contributions, a simple majority vote of any body should
-be sufficient to reinstate them.
+demonstrates renewed contributions, a simple majority vote of either voting
+body (TSC members or organization-level maintainers) should be sufficient to
+reinstate them.
 
 ### Repository-Level Committers
 
@@ -134,9 +197,12 @@ The following groups of people are eligible to be committers:
 1. Active moderators who have held the position for 90 days, and
 2. Former committers and organization-level maintainers, and
 3. Past HashiCorp employees who contributed during their tenure at the company.
+4. Members of an organization who has made a substantial code donation which
+   they intend to help maintain, such as a new client library, KMS
+   integration, or a new plugin. See [TSC decision](https://docs.google.com/document/d/1oNqm4GXCsIZbcNHsIqft4kgciRcuwS9rrIRGXlMz1yg/edit?tab=t.0#heading=h.52zbex718qh5).
 
 Repository committers should demonstrate expertise in the requested project
-and show a committment to making meaningful changes and maintaining security.
+and show a commitment to making meaningful changes and maintaining security.
 
 Eligibility requirements may be waived by simple majority TSC vote.
 

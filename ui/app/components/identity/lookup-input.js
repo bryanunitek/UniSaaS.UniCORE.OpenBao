@@ -7,6 +7,7 @@ import { inject as service } from '@ember/service';
 import Component from '@ember/component';
 import { task } from 'ember-concurrency';
 import { underscore } from 'vault/helpers/underscore';
+import transitionToSafe from 'vault/utils/transition-to-safe';
 
 export default Component.extend({
   store: service(),
@@ -27,7 +28,7 @@ export default Component.extend({
     this._super(...arguments);
     this.store.findAll('auth-method').then((methods) => {
       this.set('authMethods', methods);
-      this.set('aliasMountAccessor', methods.get('firstObject.accessor'));
+      this.set('aliasMountAccessor', methods[0].accessor);
     });
   },
 
@@ -63,7 +64,7 @@ export default Component.extend({
       return;
     }
     if (response) {
-      return this.router.transitionTo('vault.cluster.access.identity.show', response.id, 'details');
+      return transitionToSafe(this.router, 'vault.cluster.access.identity.show', response.id, 'details');
     } else {
       flash.danger(`We were unable to find an identity ${type} with a "${param}" of "${paramValue}".`);
     }

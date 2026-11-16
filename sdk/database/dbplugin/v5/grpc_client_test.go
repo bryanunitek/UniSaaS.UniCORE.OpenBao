@@ -27,7 +27,7 @@ func TestGRPCClient_Initialize(t *testing.T) {
 		"bad config": {
 			client: fakeClient{},
 			req: InitializeRequest{
-				Config: map[string]interface{}{
+				Config: map[string]any{
 					"foo": badJSONValue{},
 				},
 			},
@@ -38,7 +38,7 @@ func TestGRPCClient_Initialize(t *testing.T) {
 				initErr: errors.New("initialize error"),
 			},
 			req: InitializeRequest{
-				Config: map[string]interface{}{
+				Config: map[string]any{
 					"foo": "bar",
 				},
 			},
@@ -47,19 +47,19 @@ func TestGRPCClient_Initialize(t *testing.T) {
 		"happy path": {
 			client: fakeClient{
 				initResp: &proto.InitializeResponse{
-					ConfigData: marshal(t, map[string]interface{}{
+					ConfigData: marshal(t, map[string]any{
 						"foo": "bar",
 						"baz": "biz",
 					}),
 				},
 			},
 			req: InitializeRequest{
-				Config: map[string]interface{}{
+				Config: map[string]any{
 					"foo": "bar",
 				},
 			},
 			expectedResp: InitializeResponse{
-				Config: map[string]interface{}{
+				Config: map[string]any{
 					"foo": "bar",
 					"baz": "biz",
 				},
@@ -69,20 +69,20 @@ func TestGRPCClient_Initialize(t *testing.T) {
 		"JSON number type in initialize request": {
 			client: fakeClient{
 				initResp: &proto.InitializeResponse{
-					ConfigData: marshal(t, map[string]interface{}{
+					ConfigData: marshal(t, map[string]any{
 						"foo": "bar",
 						"max": "10",
 					}),
 				},
 			},
 			req: InitializeRequest{
-				Config: map[string]interface{}{
+				Config: map[string]any{
 					"foo": "bar",
 					"max": json.Number("10"),
 				},
 			},
 			expectedResp: InitializeResponse{
-				Config: map[string]interface{}{
+				Config: map[string]any{
 					"foo": "bar",
 					"max": "10",
 				},
@@ -99,7 +99,7 @@ func TestGRPCClient_Initialize(t *testing.T) {
 			}
 
 			// Context doesn't need to timeout since this is just passed through
-			ctx := context.Background()
+			ctx := t.Context()
 
 			resp, err := c.Initialize(ctx, test.req)
 			test.assertErr(t, err)
@@ -112,8 +112,8 @@ func TestGRPCClient_Initialize(t *testing.T) {
 }
 
 func TestGRPCClient_NewUser(t *testing.T) {
-	runningCtx := context.Background()
-	cancelledCtx, cancel := context.WithCancel(context.Background())
+	runningCtx := t.Context()
+	cancelledCtx, cancel := context.WithCancel(t.Context())
 	cancel()
 
 	type testCase struct {
@@ -190,7 +190,7 @@ func TestGRPCClient_NewUser(t *testing.T) {
 				doneCtx: test.doneCtx,
 			}
 
-			ctx := context.Background()
+			ctx := t.Context()
 
 			resp, err := c.NewUser(ctx, test.req)
 			test.assertErr(t, err)
@@ -203,8 +203,8 @@ func TestGRPCClient_NewUser(t *testing.T) {
 }
 
 func TestGRPCClient_UpdateUser(t *testing.T) {
-	runningCtx := context.Background()
-	cancelledCtx, cancel := context.WithCancel(context.Background())
+	runningCtx := t.Context()
+	cancelledCtx, cancel := context.WithCancel(t.Context())
 	cancel()
 
 	type testCase struct {
@@ -319,7 +319,7 @@ func TestGRPCClient_UpdateUser(t *testing.T) {
 				doneCtx: test.doneCtx,
 			}
 
-			ctx := context.Background()
+			ctx := t.Context()
 
 			_, err := c.UpdateUser(ctx, test.req)
 			test.assertErr(t, err)
@@ -328,8 +328,8 @@ func TestGRPCClient_UpdateUser(t *testing.T) {
 }
 
 func TestGRPCClient_DeleteUser(t *testing.T) {
-	runningCtx := context.Background()
-	cancelledCtx, cancel := context.WithCancel(context.Background())
+	runningCtx := t.Context()
+	cancelledCtx, cancel := context.WithCancel(t.Context())
 	cancel()
 
 	type testCase struct {
@@ -383,7 +383,7 @@ func TestGRPCClient_DeleteUser(t *testing.T) {
 				doneCtx: test.doneCtx,
 			}
 
-			ctx := context.Background()
+			ctx := t.Context()
 
 			_, err := c.DeleteUser(ctx, test.req)
 			test.assertErr(t, err)
@@ -392,8 +392,8 @@ func TestGRPCClient_DeleteUser(t *testing.T) {
 }
 
 func TestGRPCClient_Type(t *testing.T) {
-	runningCtx := context.Background()
-	cancelledCtx, cancel := context.WithCancel(context.Background())
+	runningCtx := t.Context()
+	cancelledCtx, cancel := context.WithCancel(t.Context())
 	cancel()
 
 	type testCase struct {
@@ -448,8 +448,8 @@ func TestGRPCClient_Type(t *testing.T) {
 }
 
 func TestGRPCClient_Close(t *testing.T) {
-	runningCtx := context.Background()
-	cancelledCtx, cancel := context.WithCancel(context.Background())
+	runningCtx := t.Context()
+	cancelledCtx, cancel := context.WithCancel(t.Context())
 	cancel()
 
 	type testCase struct {

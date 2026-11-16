@@ -27,6 +27,12 @@ module('Integration | Component | auth-config-form options', function (hooks) {
           followRedirects() {
             return resolve();
           },
+          then() {
+            return resolve();
+          },
+          catch() {
+            return resolve();
+          },
         };
       },
       replaceWith() {
@@ -50,7 +56,7 @@ module('Integration | Component | auth-config-form options', function (hooks) {
     sinon.spy(model.config, 'serialize');
     this.set('model', model);
     await render(hbs`{{auth-config-form/options model=this.model}}`);
-    component.save();
+    await component.save();
     return settled().then(() => {
       assert.ok(model.config.serialize.calledOnce);
     });

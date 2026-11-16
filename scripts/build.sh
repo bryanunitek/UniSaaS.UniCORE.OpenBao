@@ -6,8 +6,7 @@
 # This script builds the application from source for multiple platforms.
 #
 # This script should not be used for external release processes; instead,
-# invoke `go build` directly; see /.goreleaser-template.yaml for more
-# information.
+# invoke `go build` directly.
 set -e
 
 GO_CMD=${GO_CMD:-go}
@@ -28,7 +27,7 @@ BUILD_TAGS="${BUILD_TAGS:-"openbao"}"
 GIT_COMMIT="$(git rev-parse HEAD)"
 GIT_DIRTY="$(test -n "`git status --porcelain`" && echo "+CHANGES" || true)"
 
-BUILD_DATE="$(git show --no-show-signature -s --format=%cd --date=format:"%Y-%m-%dT%H:%M:%SZ" HEAD)"
+COMMIT_DATE="$(git show --no-show-signature -s --format=%cd --date=format:"%Y-%m-%dT%H:%M:%SZ" HEAD)"
 
 GOPATH=${GOPATH:-$(${GO_CMD} env GOPATH)}
 case $(uname) in
@@ -47,14 +46,14 @@ mkdir -p bin/
 echo "==> Building bao..."
 ${GO_CMD} build \
     -gcflags "${GCFLAGS}" \
-    -ldflags "${LD_FLAGS} -X github.com/openbao/openbao/version.GitCommit='${GIT_COMMIT}${GIT_DIRTY}' -X github.com/openbao/openbao/version.BuildDate=${BUILD_DATE}" \
+    -ldflags "${LD_FLAGS} -X github.com/openbao/openbao/v2/internal/version.GitCommit='${GIT_COMMIT}${GIT_DIRTY}' -X github.com/openbao/openbao/v2/internal/version.CommitDate=${COMMIT_DATE}" \
     -o "bin/bao" \
     -tags "${BUILD_TAGS}" \
     .
 
 if [ "$1" == "plugin" ]; then
     for etype in logical credential; do
-        for plugin in builtin/$etype/*; do
+        for plugin in internal/builtin/$etype/*; do
             plugin_name="$(basename "$plugin")"
             if [ ! -e "$plugin/cmd" ]; then
                 continue
@@ -66,10 +65,10 @@ if [ "$1" == "plugin" ]; then
                 dirname="$(basename "$dir")"
                 ${GO_CMD} build \
                     -gcflags "${GCFLAGS}" \
-                    -ldflags "${LD_FLAGS} -X github.com/openbao/openbao/version.GitCommit='${GIT_COMMIT}${GIT_DIRTY}' -X github.com/openbao/openbao/version.BuildDate=${BUILD_DATE}" \
+                    -ldflags "${LD_FLAGS} -X github.com/openbao/openbao/v2/internal/version.GitCommit='${GIT_COMMIT}${GIT_DIRTY}' -X github.com/openbao/openbao/v2/internal/version.CommitDate=${COMMIT_DATE}" \
                     -o "bin/$etype-$plugin_name-$dirname" \
                     -tags "${BUILD_TAGS}" \
-                    github.com/openbao/openbao/$dir
+                    github.com/openbao/openbao/v2/$dir
             done
         done
     done

@@ -35,15 +35,16 @@ type backendGRPCPluginClient struct {
 	versionClient logical.PluginVersionClient
 	metadataMode  bool
 
-	system logical.SystemView
-	logger log.Logger
+	storage *GRPCStorageServer
+	system  logical.SystemView
+	logger  log.Logger
 
 	// This is used to signal to the Cleanup function that it can proceed
 	// because we have a defined server
 	cleanupCh chan struct{}
 
 	// server is the grpc server used for serving storage and sysview requests.
-	server *atomic.Value
+	server atomic.Pointer[grpc.Server]
 
 	doneCtx context.Context
 }
@@ -191,10 +192,15 @@ func (b *backendGRPCPluginClient) Cleanup(ctx context.Context) {
 	// exit, which is fine. Overall this ensures that we do not miss stopping
 	// the server if it ends up being created after Cleanup is called.
 	<-b.cleanupCh
-	server := b.server.Load()
-	if server != nil {
-		server.(*grpc.Server).GracefulStop()
+	if server := b.server.Load(); server != nil {
+		server.GracefulStop()
 	}
+
+	// Ensure that any open transactions are aborted.
+	b.storage.txns.Range(func(_, raw any) bool {
+		_ = raw.(logical.Transaction).Rollback(ctx)
+		return true
+	})
 }
 
 func (b *backendGRPCPluginClient) InvalidateKey(ctx context.Context, key string) {
@@ -218,8 +224,9 @@ func (b *backendGRPCPluginClient) Setup(ctx context.Context, config *logical.Bac
 	if b.metadataMode {
 		storageImpl = &NOOPStorage{}
 	}
-	storage := &GRPCStorageServer{
-		impl: storageImpl,
+	b.storage = &GRPCStorageServer{
+		impl:    storageImpl,
+		doneCtx: b.doneCtx,
 	}
 
 	// Shim logical.SystemView
@@ -238,7 +245,7 @@ func (b *backendGRPCPluginClient) Setup(ctx context.Context, config *logical.Bac
 
 		s := grpc.NewServer(opts...)
 		pb.RegisterSystemViewServer(s, sysView)
-		pb.RegisterStorageServer(s, storage)
+		pb.RegisterStorageServer(s, b.storage)
 		b.server.Store(s)
 		close(b.cleanupCh)
 		return s

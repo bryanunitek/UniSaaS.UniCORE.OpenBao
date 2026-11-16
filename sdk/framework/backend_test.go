@@ -53,7 +53,7 @@ func TestBackend_impl(t *testing.T) {
 func TestBackendHandleRequestFieldWarnings(t *testing.T) {
 	handler := func(ctx context.Context, req *logical.Request, data *FieldData) (*logical.Response, error) {
 		return &logical.Response{
-			Data: map[string]interface{}{
+			Data: map[string]any{
 				"an_int":   data.Get("an_int"),
 				"a_string": data.Get("a_string"),
 				"name":     data.Get("name"),
@@ -76,11 +76,11 @@ func TestBackendHandleRequestFieldWarnings(t *testing.T) {
 			},
 		},
 	}
-	ctx := context.Background()
+	ctx := t.Context()
 	resp, err := backend.HandleRequest(ctx, &logical.Request{
 		Operation: logical.UpdateOperation,
 		Path:      "foo/bar/baz",
-		Data: map[string]interface{}{
+		Data: map[string]any{
 			"an_int":        10,
 			"a_string":      "accepted",
 			"unrecognized1": "unrecognized",
@@ -99,14 +99,14 @@ func TestBackendHandleRequestFieldWarnings(t *testing.T) {
 func TestBackendHandleRequest(t *testing.T) {
 	callback := func(ctx context.Context, req *logical.Request, data *FieldData) (*logical.Response, error) {
 		return &logical.Response{
-			Data: map[string]interface{}{
+			Data: map[string]any{
 				"value": data.Get("value"),
 			},
 		}, nil
 	}
 	handler := func(ctx context.Context, req *logical.Request, data *FieldData) (*logical.Response, error) {
 		return &logical.Response{
-			Data: map[string]interface{}{
+			Data: map[string]any{
 				"amount": data.Get("amount"),
 			},
 		}, nil
@@ -153,10 +153,10 @@ func TestBackendHandleRequest(t *testing.T) {
 		if strings.Contains(path, "handler") {
 			key = "amount"
 		}
-		resp, err := b.HandleRequest(context.Background(), &logical.Request{
+		resp, err := b.HandleRequest(t.Context(), &logical.Request{
 			Operation: logical.ReadOperation,
 			Path:      path,
-			Data:      map[string]interface{}{key: "42"},
+			Data:      map[string]any{key: "42"},
 		})
 		if err != nil {
 			t.Fatalf("err: %s", err)
@@ -253,7 +253,7 @@ func TestBackendHandleRequest_Forwarding(t *testing.T) {
 				b.system = nil
 			}
 
-			_, err := b.HandleRequest(context.Background(), &logical.Request{
+			_, err := b.HandleRequest(t.Context(), &logical.Request{
 				Operation: logical.ReadOperation,
 				Path:      "foo",
 			})
@@ -271,7 +271,7 @@ func TestBackendHandleRequest_Forwarding(t *testing.T) {
 func TestBackendHandleRequest_badwrite(t *testing.T) {
 	callback := func(ctx context.Context, req *logical.Request, data *FieldData) (*logical.Response, error) {
 		return &logical.Response{
-			Data: map[string]interface{}{
+			Data: map[string]any{
 				"value": data.Get("value").(bool),
 			},
 		}, nil
@@ -291,10 +291,10 @@ func TestBackendHandleRequest_badwrite(t *testing.T) {
 		},
 	}
 
-	resp, err := b.HandleRequest(context.Background(), &logical.Request{
+	resp, err := b.HandleRequest(t.Context(), &logical.Request{
 		Operation: logical.UpdateOperation,
 		Path:      "foo/bar",
-		Data:      map[string]interface{}{"value": "3false3"},
+		Data:      map[string]any{"value": "3false3"},
 	})
 	if err != nil {
 		t.Fatalf("err: %s", err)
@@ -308,7 +308,7 @@ func TestBackendHandleRequest_badwrite(t *testing.T) {
 func TestBackendHandleRequest_404(t *testing.T) {
 	callback := func(ctx context.Context, req *logical.Request, data *FieldData) (*logical.Response, error) {
 		return &logical.Response{
-			Data: map[string]interface{}{
+			Data: map[string]any{
 				"value": data.Get("value"),
 			},
 		}, nil
@@ -328,10 +328,10 @@ func TestBackendHandleRequest_404(t *testing.T) {
 		},
 	}
 
-	_, err := b.HandleRequest(context.Background(), &logical.Request{
+	_, err := b.HandleRequest(t.Context(), &logical.Request{
 		Operation: logical.ReadOperation,
 		Path:      "foo/baz",
-		Data:      map[string]interface{}{"value": "84"},
+		Data:      map[string]any{"value": "84"},
 	})
 	if err != logical.ErrUnsupportedPath {
 		t.Fatalf("err: %s", err)
@@ -352,10 +352,10 @@ func TestBackendHandleRequest_help(t *testing.T) {
 		},
 	}
 
-	resp, err := b.HandleRequest(context.Background(), &logical.Request{
+	resp, err := b.HandleRequest(t.Context(), &logical.Request{
 		Operation: logical.HelpOperation,
 		Path:      "foo/bar",
-		Data:      map[string]interface{}{"value": "42"},
+		Data:      map[string]any{"value": "42"},
 	})
 	if err != nil {
 		t.Fatalf("err: %s", err)
@@ -370,7 +370,7 @@ func TestBackendHandleRequest_helpRoot(t *testing.T) {
 		Help: "42",
 	}
 
-	resp, err := b.HandleRequest(context.Background(), &logical.Request{
+	resp, err := b.HandleRequest(t.Context(), &logical.Request{
 		Operation: logical.HelpOperation,
 		Path:      "",
 	})
@@ -385,7 +385,7 @@ func TestBackendHandleRequest_helpRoot(t *testing.T) {
 func TestBackendHandleRequest_renewAuth(t *testing.T) {
 	b := &Backend{}
 
-	resp, err := b.HandleRequest(context.Background(), logical.RenewAuthRequest("/foo", &logical.Auth{}, nil))
+	resp, err := b.HandleRequest(t.Context(), logical.RenewAuthRequest("/foo", &logical.Auth{}, nil))
 	if err != nil {
 		t.Fatalf("err: %s", err)
 	}
@@ -395,9 +395,9 @@ func TestBackendHandleRequest_renewAuth(t *testing.T) {
 }
 
 func TestBackendHandleRequest_renewAuthCallback(t *testing.T) {
-	called := new(uint32)
+	called := atomic.Uint32{}
 	callback := func(context.Context, *logical.Request, *FieldData) (*logical.Response, error) {
-		atomic.AddUint32(called, 1)
+		called.Add(1)
 		return nil, nil
 	}
 
@@ -405,19 +405,19 @@ func TestBackendHandleRequest_renewAuthCallback(t *testing.T) {
 		AuthRenew: callback,
 	}
 
-	_, err := b.HandleRequest(context.Background(), logical.RenewAuthRequest("/foo", &logical.Auth{}, nil))
+	_, err := b.HandleRequest(t.Context(), logical.RenewAuthRequest("/foo", &logical.Auth{}, nil))
 	if err != nil {
 		t.Fatalf("err: %s", err)
 	}
-	if v := atomic.LoadUint32(called); v != 1 {
+	if v := called.Load(); v != 1 {
 		t.Fatalf("bad: %#v", v)
 	}
 }
 
 func TestBackendHandleRequest_renew(t *testing.T) {
-	called := new(uint32)
+	called := atomic.Uint32{}
 	callback := func(context.Context, *logical.Request, *FieldData) (*logical.Response, error) {
-		atomic.AddUint32(called, 1)
+		called.Add(1)
 		return nil, nil
 	}
 
@@ -429,19 +429,19 @@ func TestBackendHandleRequest_renew(t *testing.T) {
 		Secrets: []*Secret{secret},
 	}
 
-	_, err := b.HandleRequest(context.Background(), logical.RenewRequest("/foo", secret.Response(nil, nil).Secret, nil))
+	_, err := b.HandleRequest(t.Context(), logical.RenewRequest("/foo", secret.Response(nil, nil).Secret, nil))
 	if err != nil {
 		t.Fatalf("err: %s", err)
 	}
-	if v := atomic.LoadUint32(called); v != 1 {
+	if v := called.Load(); v != 1 {
 		t.Fatalf("bad: %#v", v)
 	}
 }
 
 func TestBackendHandleRequest_revoke(t *testing.T) {
-	called := new(uint32)
+	called := atomic.Uint32{}
 	callback := func(context.Context, *logical.Request, *FieldData) (*logical.Response, error) {
-		atomic.AddUint32(called, 1)
+		called.Add(1)
 		return nil, nil
 	}
 
@@ -453,20 +453,20 @@ func TestBackendHandleRequest_revoke(t *testing.T) {
 		Secrets: []*Secret{secret},
 	}
 
-	_, err := b.HandleRequest(context.Background(), logical.RevokeRequest("/foo", secret.Response(nil, nil).Secret, nil))
+	_, err := b.HandleRequest(t.Context(), logical.RevokeRequest("/foo", secret.Response(nil, nil).Secret, nil))
 	if err != nil {
 		t.Fatalf("err: %s", err)
 	}
-	if v := atomic.LoadUint32(called); v != 1 {
+	if v := called.Load(); v != 1 {
 		t.Fatalf("bad: %#v", v)
 	}
 }
 
 func TestBackendHandleRequest_rollback(t *testing.T) {
-	called := new(uint32)
-	callback := func(_ context.Context, req *logical.Request, kind string, data interface{}) error {
+	called := atomic.Uint32{}
+	callback := func(_ context.Context, req *logical.Request, kind string, data any) error {
 		if data == "foo" {
-			atomic.AddUint32(called, 1)
+			called.Add(1)
 		}
 		return nil
 	}
@@ -477,13 +477,13 @@ func TestBackendHandleRequest_rollback(t *testing.T) {
 	}
 
 	storage := new(logical.InmemStorage)
-	if _, err := PutWAL(context.Background(), storage, "kind", "foo"); err != nil {
+	if _, err := PutWAL(t.Context(), storage, "kind", "foo"); err != nil {
 		t.Fatalf("err: %s", err)
 	}
 
 	time.Sleep(10 * time.Millisecond)
 
-	_, err := b.HandleRequest(context.Background(), &logical.Request{
+	_, err := b.HandleRequest(t.Context(), &logical.Request{
 		Operation: logical.RollbackOperation,
 		Path:      "",
 		Storage:   storage,
@@ -491,16 +491,16 @@ func TestBackendHandleRequest_rollback(t *testing.T) {
 	if err != nil {
 		t.Fatalf("err: %s", err)
 	}
-	if v := atomic.LoadUint32(called); v != 1 {
+	if v := called.Load(); v != 1 {
 		t.Fatalf("bad: %#v", v)
 	}
 }
 
 func TestBackendHandleRequest_rollbackMinAge(t *testing.T) {
-	called := new(uint32)
-	callback := func(_ context.Context, req *logical.Request, kind string, data interface{}) error {
+	called := atomic.Uint32{}
+	callback := func(_ context.Context, req *logical.Request, kind string, data any) error {
 		if data == "foo" {
-			atomic.AddUint32(called, 1)
+			called.Add(1)
 		}
 		return nil
 	}
@@ -511,11 +511,11 @@ func TestBackendHandleRequest_rollbackMinAge(t *testing.T) {
 	}
 
 	storage := new(logical.InmemStorage)
-	if _, err := PutWAL(context.Background(), storage, "kind", "foo"); err != nil {
+	if _, err := PutWAL(t.Context(), storage, "kind", "foo"); err != nil {
 		t.Fatalf("err: %s", err)
 	}
 
-	_, err := b.HandleRequest(context.Background(), &logical.Request{
+	_, err := b.HandleRequest(t.Context(), &logical.Request{
 		Operation: logical.RollbackOperation,
 		Path:      "",
 		Storage:   storage,
@@ -523,7 +523,7 @@ func TestBackendHandleRequest_rollbackMinAge(t *testing.T) {
 	if err != nil {
 		t.Fatalf("err: %s", err)
 	}
-	if v := atomic.LoadUint32(called); v != 0 {
+	if v := called.Load(); v != 0 {
 		t.Fatalf("bad: %#v", v)
 	}
 }
@@ -531,7 +531,7 @@ func TestBackendHandleRequest_rollbackMinAge(t *testing.T) {
 func TestBackendHandleRequest_unsupportedOperation(t *testing.T) {
 	callback := func(ctx context.Context, req *logical.Request, data *FieldData) (*logical.Response, error) {
 		return &logical.Response{
-			Data: map[string]interface{}{
+			Data: map[string]any{
 				"value": data.Get("value"),
 			},
 		}, nil
@@ -551,10 +551,10 @@ func TestBackendHandleRequest_unsupportedOperation(t *testing.T) {
 		},
 	}
 
-	_, err := b.HandleRequest(context.Background(), &logical.Request{
+	_, err := b.HandleRequest(t.Context(), &logical.Request{
 		Operation: logical.UpdateOperation,
 		Path:      "foo/bar",
-		Data:      map[string]interface{}{"value": "84"},
+		Data:      map[string]any{"value": "84"},
 	})
 	if err != logical.ErrUnsupportedOperation {
 		t.Fatalf("err: %s", err)
@@ -564,7 +564,7 @@ func TestBackendHandleRequest_unsupportedOperation(t *testing.T) {
 func TestBackendHandleRequest_urlPriority(t *testing.T) {
 	callback := func(ctx context.Context, req *logical.Request, data *FieldData) (*logical.Response, error) {
 		return &logical.Response{
-			Data: map[string]interface{}{
+			Data: map[string]any{
 				"value": data.Get("value"),
 			},
 		}, nil
@@ -584,10 +584,10 @@ func TestBackendHandleRequest_urlPriority(t *testing.T) {
 		},
 	}
 
-	resp, err := b.HandleRequest(context.Background(), &logical.Request{
+	resp, err := b.HandleRequest(t.Context(), &logical.Request{
 		Operation: logical.ReadOperation,
 		Path:      "foo/42",
-		Data:      map[string]interface{}{"value": "84"},
+		Data:      map[string]any{"value": "84"},
 	})
 	if err != nil {
 		t.Fatalf("err: %s", err)
@@ -694,7 +694,7 @@ func TestBackendSecret(t *testing.T) {
 func TestFieldSchemaDefaultOrZero(t *testing.T) {
 	cases := map[string]struct {
 		Schema *FieldSchema
-		Value  interface{}
+		Value  any
 	}{
 		"default set": {
 			&FieldSchema{Type: TypeString, Default: "foo"},
@@ -807,7 +807,10 @@ func TestInitializeBackend(t *testing.T) {
 		return nil
 	}}
 
-	backend.Initialize(nil, &logical.InitializationRequest{Storage: nil})
+	err := backend.Initialize(t.Context(), &logical.InitializationRequest{Storage: nil})
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	if !inited {
 		t.Fatal("backend should be open")

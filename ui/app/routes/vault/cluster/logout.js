@@ -7,11 +7,10 @@ import Ember from 'ember';
 import { computed } from '@ember/object';
 import { inject as service } from '@ember/service';
 import Route from '@ember/routing/route';
-import ModelBoundaryRoute from 'vault/mixins/model-boundary-route';
 
-export default Route.extend(ModelBoundaryRoute, {
+export default Route.extend({
+  store: service(),
   auth: service(),
-  controlGroup: service(),
   flashMessages: service(),
   console: service(),
   permissions: service(),
@@ -26,7 +25,6 @@ export default Route.extend(ModelBoundaryRoute, {
     const authType = this.auth.getAuthType();
     const ns = this.namespaceService.path;
     this.auth.deleteCurrentToken();
-    this.controlGroup.deleteTokens();
     this.namespaceService.reset();
     this.console.set('isOpen', false);
     this.console.clearLog(true);
@@ -39,10 +37,17 @@ export default Route.extend(ModelBoundaryRoute, {
     }
     if (Ember.testing) {
       // Don't redirect on the test
-      this.replaceWith('vault.cluster.auth', { queryParams });
+      this.router.replaceWith('vault.cluster.auth', { queryParams });
     } else {
       const { cluster_name } = this.paramsFor('vault.cluster');
       location.assign(this.router.urlFor('vault.cluster.auth', cluster_name, { queryParams }));
     }
+  },
+
+  deactivate() {
+    this._super(...arguments);
+    this.modelTypes.forEach((type) => {
+      this.store.unloadAll(type);
+    });
   },
 });

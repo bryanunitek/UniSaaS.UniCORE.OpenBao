@@ -5,7 +5,7 @@
 
 import { text, triggerable, clickable, collection, fillable, value, isPresent } from 'ember-cli-page-object';
 import { getter } from 'ember-cli-page-object/macros';
-import { settled } from '@ember/test-helpers';
+import { settled, waitUntil } from '@ember/test-helpers';
 
 import keys from 'vault/lib/keycodes';
 
@@ -19,7 +19,7 @@ export default {
   }),
   lastLogOutput: getter(function () {
     const count = this.logOutputItems.length;
-    const outputItemText = this.logOutputItems.objectAt(count - 1).text;
+    const outputItemText = this.logOutputItems[count - 1].text;
     return outputItemText;
   }),
   logTextItems: collection('[data-test-component="console/log-text"]', {
@@ -27,14 +27,14 @@ export default {
   }),
   lastTextOutput: getter(function () {
     const count = this.logTextItems.length;
-    return this.logTextItems.objectAt(count - 1).text;
+    return this.logTextItems[count - 1].text;
   }),
   logJSONItems: collection('[data-test-component="console/log-json"]', {
     text: text(),
   }),
   lastJSONOutput: getter(function () {
     const count = this.logJSONItems.length;
-    return this.logJSONItems.objectAt(count - 1).text;
+    return this.logJSONItems[count - 1].text;
   }),
   up: triggerable('keyup', '[data-test-component="console/command-input"] input', {
     eventProperties: { keyCode: keys.UP },
@@ -49,9 +49,20 @@ export default {
   runCommands: async function (commands) {
     const toExecute = Array.isArray(commands) ? commands : [commands];
     for (const command of toExecute) {
+      const priorOutputItems = this.logOutputItems.length;
       await this.consoleInput(command);
       await this.enter();
       await settled();
+      // The console only logs the command and its output once the request has
+      // responded, so waiting for the log to grow also waits for the response
+      // to render (which `settled()` no longer covers after the ember-data
+      // upgrade).
+      if (command === 'clear') {
+        // the clear command clears the log instead of growing it
+        await waitUntil(() => this.logOutputItems.length === 0, { timeout: 10000 });
+      } else {
+        await waitUntil(() => this.logOutputItems.length > priorOutputItems, { timeout: 10000 });
+      }
     }
   },
 };

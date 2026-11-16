@@ -310,7 +310,7 @@ func TestMakeConfig(t *testing.T) {
 			defer mockWrapper.AssertNumberOfCalls(t, "ResponseWrapData", test.responseWrapInfoTimes)
 			defer mockWrapper.AssertNumberOfCalls(t, "MlockEnabled", test.mlockEnabledTimes)
 
-			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 			defer cancel()
 
 			config, err := test.rc.makeConfig(ctx)
@@ -360,7 +360,7 @@ func (m *mockRunnerUtil) NewPluginClient(ctx context.Context, config PluginClien
 	return args.Get(0).(PluginClient), args.Error(1)
 }
 
-func (m *mockRunnerUtil) ResponseWrapData(ctx context.Context, data map[string]interface{}, ttl time.Duration, jwt bool) (*wrapping.ResponseWrapInfo, error) {
+func (m *mockRunnerUtil) ResponseWrapData(ctx context.Context, data map[string]any, ttl time.Duration, jwt bool) (*wrapping.ResponseWrapInfo, error) {
 	args := m.Called(ctx, data, ttl, jwt)
 	return args.Get(0).(*wrapping.ResponseWrapInfo), args.Error(1)
 }

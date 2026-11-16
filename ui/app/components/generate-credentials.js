@@ -6,6 +6,7 @@
 import { inject as service } from '@ember/service';
 import { computed, set } from '@ember/object';
 import Component from '@ember/component';
+import transitionToSafe from 'vault/utils/transition-to-safe';
 
 const MODEL_TYPES = {
   'ssh-sign': {
@@ -31,7 +32,6 @@ const MODEL_TYPES = {
 };
 
 export default Component.extend({
-  controlGroup: service(),
   store: service(),
   router: service(),
   // set on the component
@@ -50,7 +50,7 @@ export default Component.extend({
       return type.model;
     }
     // if we don't have a mode for that type then redirect them back to the backend list
-    this.router.transitionTo('vault.cluster.secrets.backend.list-root', this.backendPath);
+    transitionToSafe(this.router, 'vault.cluster.secrets.backend.list-root', this.backendPath);
   },
 
   options: computed('action', 'backendType', function () {
@@ -102,12 +102,6 @@ export default Component.extend({
           model.set('hasGenerated', true);
         })
         .catch((error) => {
-          // Handle control group AdapterError
-          if (error.message === 'Control Group encountered') {
-            this.controlGroup.saveTokenFromError(error);
-            const err = this.controlGroup.logFromError(error);
-            error.errors = [err.content];
-          }
           throw error;
         })
         .finally(() => {

@@ -4,7 +4,6 @@
 package connutil
 
 import (
-	"context"
 	"net/url"
 	"strings"
 	"testing"
@@ -27,8 +26,8 @@ func TestSQLPasswordChars(t *testing.T) {
 		t.Logf("username %q password %q", tc.Username, tc.Password)
 
 		sql := &SQLConnectionProducer{}
-		ctx := context.Background()
-		conf := map[string]interface{}{
+		ctx := t.Context()
+		conf := map[string]any{
 			"connection_url":   "postgres://{{username}}:{{password}}@localhost:5432/mydb",
 			"username":         tc.Username,
 			"password":         tc.Password,
@@ -76,8 +75,8 @@ func TestSQLDisableEscaping(t *testing.T) {
 		t.Logf("username %q password %q disable_escaling %t", tc.Username, tc.Password, tc.DisableEscaping)
 
 		sql := &SQLConnectionProducer{}
-		ctx := context.Background()
-		conf := map[string]interface{}{
+		ctx := t.Context()
+		conf := map[string]any{
 			"connection_url":   "server=localhost;port=1433;user id={{username}};password={{password}};database=mydb;",
 			"username":         tc.Username,
 			"password":         tc.Password,
@@ -119,8 +118,8 @@ func TestSQLDisallowTemplates(t *testing.T) {
 			t.Logf("username %q password %q disable_escaping %t", tc.Username, tc.Password, disableEscaping)
 
 			sql := &SQLConnectionProducer{}
-			ctx := context.Background()
-			conf := map[string]interface{}{
+			ctx := t.Context()
+			conf := map[string]any{
 				"connection_url":   "server=localhost;port=1433;user id={{username}};password={{password}};database=mydb;",
 				"username":         tc.Username,
 				"password":         tc.Password,

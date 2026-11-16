@@ -42,7 +42,7 @@ func TestNewPluginClient(t *testing.T) {
 					dispenseResp: gRPCClient{client: fakeClient{}},
 					dispenseErr:  nil,
 				},
-				Database: gRPCClient{client: proto.NewDatabaseClient(nil), versionClient: logical.NewPluginVersionClient(nil), doneCtx: context.Context(nil)},
+				Database: gRPCClient{client: proto.NewDatabaseClient(nil), versionClient: logical.NewPluginVersionClient(nil)},
 			},
 			expectedErr: nil,
 		},
@@ -70,14 +70,12 @@ func TestNewPluginClient(t *testing.T) {
 
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
-			ctx := context.Background()
-
 			mockWrapper := new(mockRunnerUtil)
-			mockWrapper.On("NewPluginClient", ctx, mock.Anything).
+			mockWrapper.On("NewPluginClient", t.Context(), mock.Anything).
 				Return(test.pluginClient, nil)
 			defer mockWrapper.AssertNumberOfCalls(t, "NewPluginClient", 1)
 
-			resp, err := NewPluginClient(ctx, mockWrapper, test.config)
+			resp, err := NewPluginClient(t.Context(), mockWrapper, test.config)
 			if test.expectedErr != nil && err == nil {
 				t.Fatal("err expected, got nil")
 			}
@@ -108,7 +106,7 @@ var _ pluginutil.PluginClient = &fakePluginClient{}
 type fakePluginClient struct {
 	connResp grpc.ClientConnInterface
 
-	dispenseResp interface{}
+	dispenseResp any
 	dispenseErr  error
 }
 
@@ -120,7 +118,7 @@ func (f *fakePluginClient) Reload() error {
 	return nil
 }
 
-func (f *fakePluginClient) Dispense(name string) (interface{}, error) {
+func (f *fakePluginClient) Dispense(name string) (any, error) {
 	return f.dispenseResp, f.dispenseErr
 }
 
@@ -147,7 +145,7 @@ func (m *mockRunnerUtil) NewPluginClient(ctx context.Context, config pluginutil.
 	return args.Get(0).(pluginutil.PluginClient), args.Error(1)
 }
 
-func (m *mockRunnerUtil) ResponseWrapData(ctx context.Context, data map[string]interface{}, ttl time.Duration, jwt bool) (*wrapping.ResponseWrapInfo, error) {
+func (m *mockRunnerUtil) ResponseWrapData(ctx context.Context, data map[string]any, ttl time.Duration, jwt bool) (*wrapping.ResponseWrapInfo, error) {
 	args := m.Called(ctx, data, ttl, jwt)
 	return args.Get(0).(*wrapping.ResponseWrapInfo), args.Error(1)
 }

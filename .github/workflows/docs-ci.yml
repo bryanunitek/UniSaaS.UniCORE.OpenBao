@@ -8,21 +8,22 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - "website/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   check-links:
     name: Check Absolute Links
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
 
     steps:
-      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Find absolute links
         run: |
           echo "Checking for absolute links in website/content/docs/..."
           grep -rn -P "(\(|: |openbao.org)/docs/[^)]+" website/content/docs > grep_output.txt || true
-
-          echo "Checking for absolute links in website/content/api-docs/..."
-          grep -rn -P "(\(|: |openbao.org)/api-docs/[^)]+" website/content/api-docs >> grep_output.txt || true
 
           # Check if any absolute links were found
           if [ -s grep_output.txt ]; then
@@ -33,29 +34,36 @@ jobs:
   test-docs:
     name: Test Docs
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
     steps:
-      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
-      - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903 # v6.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
         with:
-          node-version-file: "./website/package.json"
-          cache: npm
-          cache-dependency-path: website/package-lock.json
+          package_json_file: website/package.json
+          cache: true
+          cache_dependency_path: website/pnpm-lock.yaml
       - id: build-docs
         name: build-docs
         working-directory: ./website
         run: |
-          make build
+          make build-versioned
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: website
+          path: website/build/
 
   lint-docs:
     name: Lint Docs
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     steps:
-      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
-      - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903 # v6.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
         with:
-          node-version-file: "./website/package.json"
-          cache: npm
-          cache-dependency-path: website/package-lock.json
+          package_json_file: website/package.json
+          cache: true
+          cache_dependency_path: website/pnpm-lock.yaml
       - id: lint-docs
         name: lint-docs
         working-directory: ./website

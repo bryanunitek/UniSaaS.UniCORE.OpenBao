@@ -8,6 +8,7 @@ import AuthConfigComponent from './config';
 import { inject as service } from '@ember/service';
 import { task } from 'ember-concurrency';
 import { waitFor } from '@ember/test-waiters';
+import transitionToSafe from 'vault/utils/transition-to-safe';
 
 /**
  * @module AuthConfigForm/Options
@@ -47,13 +48,13 @@ export default AuthConfigComponent.extend({
         // because we're not calling model.save the model never updates with
         // the error.  Forcing the error message by manually setting the errorMessage
         try {
-          this.model.set('errorMessage', err.errors.firstObject);
+          this.model.set('errorMessage', err.errors[0]);
         } catch {
           // do nothing
         }
         return;
       }
-      this.router.transitionTo('vault.cluster.access.methods').followRedirects();
+      transitionToSafe(this.router, 'vault.cluster.access.methods');
       this.flashMessages.success('The configuration was saved successfully.');
     })
   ),

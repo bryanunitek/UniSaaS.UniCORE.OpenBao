@@ -18,7 +18,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func sortaEqualSlice(t testing.TB, expected []string, actual []string, msg string, args ...interface{}) {
+func sortaEqualSlice(t testing.TB, expected []string, actual []string, msg string, args ...any) {
 	if len(expected) == 0 {
 		require.Equal(t, len(expected), len(actual), msg, args)
 	} else {
@@ -315,7 +315,7 @@ func ExerciseBackend(t testing.TB, b Backend) {
 	// Create multiple items in a path iteratively and ensure
 	// paginated lists work as expected.
 	var created []string
-	for i := 0; i < 10; i++ {
+	for i := range 10 {
 		name := fmt.Sprintf("key-%d", i)
 		e = &Entry{Key: "foo/" + name, Value: []byte("baz")}
 		err = b.Put(context.Background(), e)
@@ -579,6 +579,51 @@ func ExerciseTransactionalBackend(t testing.TB, b TransactionalBackend) {
 	require.Equal(t, string(entry.Value), "foo", "expected written value")
 	err = txn.Delete(context.Background(), "foo")
 	require.NoError(t, err, "failed to delete entry")
+	err = txn.Commit(context.Background())
+	require.NoError(t, err, "failed to commit transaction")
+
+	// Create nested entries within a transaction.
+	foo = &Entry{Key: "testing/foo", Value: []byte("foo")}
+	txn, err = b.BeginTx(context.Background())
+	require.NoError(t, err, "failed to start new transaction")
+	err = txn.Put(context.Background(), foo)
+	require.NoError(t, err, "failed to write entry")
+	entry, err = txn.Get(context.Background(), "testing/foo")
+	require.NoError(t, err, "failed to read entry")
+	require.NotNil(t, entry, "expected to get a non-empty entry")
+	require.Equal(t, string(entry.Value), "foo", "expected written value")
+	entry, err = txn.Get(context.Background(), "foo")
+	require.NoError(t, err, "failed to read entry")
+	require.Nil(t, entry, "expected to get an empty entry since it should not exist")
+	entries, err = txn.List(context.Background(), "")
+	require.NoError(t, err, "failed to list entries")
+	require.Equal(t, entries, []string{"testing/"}, "expected one entry in root storage")
+	entries, err = txn.List(context.Background(), "testing/")
+	require.NoError(t, err, "failed to list entries")
+	require.Equal(t, entries, []string{"foo"}, "expected one entry in testing/ storage")
+	err = txn.Commit(context.Background())
+	require.NoError(t, err, "failed to commit transaction")
+
+	// Delete entry within a transaction.
+	txn, err = b.BeginTx(context.Background())
+	require.NoError(t, err, "failed to start new transaction")
+	entries, err = txn.List(context.Background(), "")
+	require.NoError(t, err, "failed to list entries")
+	require.Equal(t, entries, []string{"testing/"}, "expected one entry in root storage")
+	entries, err = txn.List(context.Background(), "testing/")
+	require.NoError(t, err, "failed to list entries")
+	require.Equal(t, entries, []string{"foo"}, "expected one entry in testing/ storage")
+	err = txn.Delete(context.Background(), "testing/foo")
+	require.NoError(t, err, "failed to delete entry")
+	entry, err = txn.Get(context.Background(), "foo")
+	require.NoError(t, err, "failed to read entry")
+	require.Nil(t, entry, "expected to get nil entry")
+	entries, err = txn.List(context.Background(), "")
+	require.NoError(t, err, "failed to list entries")
+	require.Empty(t, entries, "expected no entries in root storage")
+	entries, err = txn.List(context.Background(), "testing/")
+	require.NoError(t, err, "failed to list entries")
+	require.Empty(t, entries, "expected no entries in testing/ storage")
 	err = txn.Commit(context.Background())
 	require.NoError(t, err, "failed to commit transaction")
 

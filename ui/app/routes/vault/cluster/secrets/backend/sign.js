@@ -4,11 +4,11 @@
  */
 
 import Route from '@ember/routing/route';
-import UnloadModel from 'vault/mixins/unload-model-route';
 import { inject as service } from '@ember/service';
 
-export default Route.extend(UnloadModel, {
+export default Route.extend({
   store: service(),
+  router: service(),
   templateName: 'vault/cluster/secrets/backend/sign',
 
   backendModel() {
@@ -28,14 +28,14 @@ export default Route.extend(UnloadModel, {
   model(params) {
     const role = params.secret;
     const backendModel = this.backendModel();
-    const backend = backendModel.get('id');
+    const backend = backendModel.id;
 
-    if (backendModel.get('type') !== 'ssh') {
-      return this.transitionTo('vault.cluster.secrets.backend.list-root', backend);
+    if (backendModel.type !== 'ssh') {
+      return this.router.transitionTo('vault.cluster.secrets.backend.list-root', backend);
     }
     return this.store.queryRecord('capabilities', this.pathQuery(role, backend)).then((capabilities) => {
-      if (!capabilities.get('canUpdate')) {
-        return this.transitionTo('vault.cluster.secrets.backend.list-root', backend);
+      if (!capabilities.canUpdate) {
+        return this.router.transitionTo('vault.cluster.secrets.backend.list-root', backend);
       }
       return this.store.createRecord('ssh-sign', {
         role: {
@@ -51,5 +51,13 @@ export default Route.extend(UnloadModel, {
   setupController(controller) {
     this._super(...arguments);
     controller.set('backend', this.backendModel());
+  },
+
+  resetController(controller, isExiting) {
+    this._super(...arguments);
+
+    if (isExiting) {
+      controller.cleanupModel?.();
+    }
   },
 });

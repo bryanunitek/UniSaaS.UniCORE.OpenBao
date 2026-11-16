@@ -9,8 +9,8 @@ import { inject as service } from '@ember/service';
 import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
-import { alias } from '@ember/object/computed';
 import { maybeQueryRecord } from 'vault/macros/maybe-query-record';
+import transitionToSafe from 'vault/utils/transition-to-safe';
 
 const getErrorMessage = (errors) => {
   const errorMessage =
@@ -36,7 +36,9 @@ export default class SecretDeleteMenu extends Component {
     'model.id'
   )
   undeleteVersionPath;
-  @alias('undeleteVersionPath.canUpdate') canUndeleteVersion;
+  get canUndeleteVersion() {
+    return this.undeleteVersionPath.get('canUpdate');
+  }
 
   @maybeQueryRecord(
     'capabilities',
@@ -50,7 +52,9 @@ export default class SecretDeleteMenu extends Component {
     'model.id'
   )
   destroyVersionPath;
-  @alias('destroyVersionPath.canUpdate') canDestroyVersion;
+  get canDestroyVersion() {
+    return this.destroyVersionPath.get('canUpdate');
+  }
 
   @maybeQueryRecord(
     'capabilities',
@@ -67,7 +71,9 @@ export default class SecretDeleteMenu extends Component {
     'mode'
   )
   v2UpdatePath;
-  @alias('v2UpdatePath.canDelete') canDestroyAllVersions;
+  get canDestroyAllVersions() {
+    return this.v2UpdatePath.get('canDelete');
+  }
 
   @maybeQueryRecord(
     'capabilities',
@@ -88,7 +94,9 @@ export default class SecretDeleteMenu extends Component {
     'mode'
   )
   secretDataPath;
-  @alias('secretDataPath.canDelete') canDeleteSecretData;
+  get canDeleteSecretData() {
+    return this.secretDataPath.get('canDelete');
+  }
 
   @maybeQueryRecord(
     'capabilities',
@@ -109,7 +117,9 @@ export default class SecretDeleteMenu extends Component {
     'mode'
   )
   secretSoftDataPath;
-  @alias('secretSoftDataPath.canUpdate') canSoftDeleteSecretData;
+  get canSoftDeleteSecretData() {
+    return this.secretSoftDataPath.get('canUpdate');
+  }
 
   get isLatestVersion() {
     // must have metadata access.
@@ -131,7 +141,7 @@ export default class SecretDeleteMenu extends Component {
     }
     if (deleteType === 'destroy-all-versions' || deleteType === 'v1') {
       this.args.model.destroyRecord().then(() => {
-        return this.router.transitionTo('vault.cluster.secrets.backend.list-root');
+        return transitionToSafe(this.router, 'vault.cluster.secrets.backend.list-root');
       });
     } else {
       // if they do not have read access on the metadata endpoint we need to pull the version from modelForData so they can perform delete and undelete operations
